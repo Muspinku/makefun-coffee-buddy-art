@@ -17,7 +17,7 @@ if (!source) {
 }
 
 // Gate check, mirroring RULES.txt: a whole PNG, at most 1 MiB,
-// at most 1024 by 1024 pixels.
+// square, at most 1024 by 1024 pixels.
 const bytes = readFileSync(source);
 const PNG_MAGIC = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 if (!bytes.subarray(0, 8).equals(PNG_MAGIC)) {
@@ -30,6 +30,11 @@ const width = bytes.readUInt32BE(16);
 const height = bytes.readUInt32BE(20);
 if (width > 1024 || height > 1024) {
   throw new Error(`entry.png is ${width}x${height}, over the 1024x1024 cap`);
+}
+// The kit requires a square image: a rectangular PNG must fail here,
+// not slip through to the sealed scorer.
+if (width !== height) {
+  throw new Error(`entry.png is ${width}x${height}, not square`);
 }
 
 mkdirSync("/output", { recursive: true });
